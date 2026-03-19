@@ -1,8 +1,8 @@
-"""
-Notes API — simple in-memory CRUD service.
-"""
+"""\nNotes API — simple in-memory CRUD service.\n"""
 
-from fastapi import FastAPI, HTTPException
+from typing import Optional
+
+from fastapi import FastAPI, HTTPException, Query
 from models import Note, NoteCreate
 
 app = FastAPI(title="Notes API", version="1.0.0")
@@ -27,8 +27,15 @@ def create_note(payload: NoteCreate):
 
 
 @app.get("/notes", response_model=list[Note])
-def list_notes():
-    return list(_notes.values())
+def list_notes(q: Optional[str] = Query(default=None, description="Filter notes by keyword (searches title and body)")):
+    notes = list(_notes.values())
+    if q is not None:
+        keyword = q.lower()
+        notes = [
+            note for note in notes
+            if keyword in note.title.lower() or keyword in note.body.lower()
+        ]
+    return notes
 
 
 @app.get("/notes/{note_id}", response_model=Note)
